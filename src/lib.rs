@@ -72,6 +72,9 @@ use osqp_sys as ffi;
 use std::error::Error;
 use std::fmt;
 use std::ptr;
+extern "C" {
+    fn free(ptr: *mut std::ffi::c_void);
+}
 
 mod csc;
 pub use csc::CscMatrix;
@@ -194,6 +197,11 @@ impl Problem {
             let mut solver: *mut ffi::OSQPSolver = ptr::null_mut();
 
             let status = ffi::osqp_setup(&mut solver, P_ffi, q.as_ptr(), A_ffi, l.as_ptr(), u.as_ptr(), m as ffi::osqp_int, n as ffi::osqp_int, settings);
+
+            // fix memory leak
+            free(P_ffi as *mut std::ffi::c_void);
+            free(A_ffi as *mut std::ffi::c_void);
+
             let err = match status as ffi::osqp_error_type {
                 0 => return Ok(Problem { solver, n, m }),
                 ffi::OSQP_DATA_VALIDATION_ERROR => SetupError::DataInvalid(""),
