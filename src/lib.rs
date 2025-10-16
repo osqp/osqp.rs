@@ -72,7 +72,9 @@ use osqp_sys as ffi;
 use std::error::Error;
 use std::fmt;
 use std::ptr;
-use libc::free;
+extern "C" {
+    fn free(ptr: *mut std::ffi::c_void);
+}
 
 mod csc;
 pub use csc::CscMatrix;
