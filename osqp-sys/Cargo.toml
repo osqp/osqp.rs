@@ -12,6 +12,9 @@ documentation = "https://docs.rs/osqp-sys/0.6.3/"
 categories = ["external-ffi-bindings"]
 links = "osqp"
 
+[dependencies]
+libc = "0.2.172"
+
 [build-dependencies]
 cc = "1.0.36"
 cmake = "0.1.28"
