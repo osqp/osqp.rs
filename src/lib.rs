@@ -193,7 +193,19 @@ impl Problem {
             let settings = &settings.inner as *const ffi::OSQPSettings as *mut ffi::OSQPSettings;
             let mut solver: *mut ffi::OSQPSolver = ptr::null_mut();
 
-            let status = ffi::osqp_setup(&mut solver, P_ffi, q.as_ptr(), A_ffi, l.as_ptr(), u.as_ptr(), m as ffi::osqp_int, n as ffi::osqp_int, settings);
+            let status = ffi::osqp_setup(
+                &mut solver,
+                P_ffi,
+                q.as_ptr(),
+                A_ffi,
+                l.as_ptr(),
+                u.as_ptr(),
+                m as ffi::osqp_int,
+                n as ffi::osqp_int,
+                settings,
+            );
+            ffi::OSQPCscMatrix_free(P_ffi);
+            ffi::OSQPCscMatrix_free(A_ffi);
             let err = match status as ffi::osqp_error_type {
                 0 => return Ok(Problem { solver, n, m }),
                 ffi::OSQP_DATA_VALIDATION_ERROR => SetupError::DataInvalid(""),
@@ -204,7 +216,6 @@ impl Problem {
                 ffi::OSQP_MEM_ALLOC_ERROR => SetupError::MemoryAllocationFailed,
                 _ => unreachable!(),
             };
-
             // If the call to `osqp_setup` fails the `OSQPSolver` may be partially allocated
             if !solver.is_null() {
                 ffi::osqp_cleanup(solver);
@@ -478,8 +489,11 @@ mod tests {
             let solver_ref = prob.solver.as_ref().unwrap();
             let settings_ref = solver_ref.settings.as_ref().unwrap();
 
-            assert!((*settings_ref).rho == 0.7, "Expected rho to be 0.7 but found {}", (*settings_ref).rho);
-
+            assert!(
+                (*settings_ref).rho == 0.7,
+                "Expected rho to be 0.7 but found {}",
+                (*settings_ref).rho
+            );
         }
     }
 
@@ -505,7 +519,6 @@ mod tests {
             let settings_ref = solver_ref.settings.as_ref().unwrap();
 
             assert_eq!((*settings_ref).max_iter, 1_000_000);
-
         }
     }
 
@@ -557,4 +570,3 @@ mod tests {
         prob.update_A(&A);
     }
 }
-
